@@ -28,7 +28,7 @@
     "@kubertube/config": "workspace:*",
     "@types/node": "^20.16.11",
     "@types/pg": "^8.11.10",
-    "dotenv": "^16.4.5",
+    "dotenv": "^17.4.2",
     "drizzle-kit": "^0.26.2",
     "tsx": "^4.19.1",
     "typescript": "^5.6.3"

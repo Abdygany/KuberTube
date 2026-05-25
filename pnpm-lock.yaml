@@ -48,8 +48,8 @@ importers:
         specifier: ^1.6.11
         version: 1.6.11(drizzle-orm@0.35.3(@libsql/client-wasm@0.17.3)(@types/pg@8.20.0)(@types/react@18.3.28)(kysely@0.28.17)(pg@8.20.0)(react@19.0.0-rc-65a56d0e-20241020))(next@15.5.18(react-dom@19.0.0-rc-65a56d0e-20241020(react@19.0.0-rc-65a56d0e-20241020))(react@19.0.0-rc-65a56d0e-20241020))(pg@8.20.0)(react-dom@19.0.0-rc-65a56d0e-20241020(react@19.0.0-rc-65a56d0e-20241020))(react@19.0.0-rc-65a56d0e-20241020)(vitest@2.1.9(@types/node@20.19.41)(jsdom@25.0.1))
       dotenv:
-        specifier: ^16.4.5
-        version: 16.6.1
+        specifier: ^17.4.2
+        version: 17.4.2
       drizzle-orm:
         specifier: ^0.35.3
         version: 0.35.3(@libsql/client-wasm@0.17.3)(@types/pg@8.20.0)(@types/react@18.3.28)(kysely@0.28.17)(pg@8.20.0)(react@19.0.0-rc-65a56d0e-20241020)
@@ -266,8 +266,8 @@ importers:
         specifier: ^8.11.10
         version: 8.20.0
       dotenv:
-        specifier: ^16.4.5
-        version: 16.6.1
+        specifier: ^17.4.2
+        version: 17.4.2
       drizzle-kit:
         specifier: ^0.26.2
         version: 0.26.2
@@ -2140,9 +2140,10 @@ packages:
 
   dompurify@3.4.4:
     resolution: {integrity: sha512-r8K7KGKEcztXfA/nfabSYB2hg9tDphORJTdf8xprN/luSLGmNhOBN8dm1/SYjqLLet6YUFEXOcrdTuwryp/Bew==}
+    deprecated: Fixed a security issue introduced in 3.4.4
 
-  dotenv@16.6.1:
-    resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
+  dotenv@17.4.2:
+    resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
 
   drizzle-kit@0.26.2:
@@ -5034,7 +5035,7 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  dotenv@16.6.1: {}
+  dotenv@17.4.2: {}
 
   drizzle-kit@0.26.2:
     dependencies:
