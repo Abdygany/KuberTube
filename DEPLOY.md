@@ -39,6 +39,18 @@ the Dockerfile path explicitly.
      the DB unreadable forever.
    - `BETTER_AUTH_URL` → leave blank for now; set after step 4 below.
    - `WEB_URL` → leave blank for now.
+   - **Optional server-default provider keys** — users who haven't added
+     their own key in Settings fall back to these. Skip any provider
+     you want to keep BYO-only:
+     - `YOUTUBE_API_KEY` → AIza... key restricted to YouTube Data API v3.
+     - `BRAVE_API_KEY` → BSA... subscription token.
+     - `ANTHROPIC_API_KEY` → sk-ant-... (for AI summaries).
+     - `GEMINI_API_KEY` → AIza... key from Google AI Studio (summary fallback).
+     - `GEMINI_MODEL` → defaults to `gemini-2.5-flash`. Override if needed.
+   - **Caution:** server-default keys are shared across every signed-in
+     user, so a single YouTube free-tier key (~95 searches/day total)
+     gets exhausted fast at any real scale. For multi-user instances,
+     prefer BYO-only.
 5. **Settings** → **Networking** → **Generate Domain**. Note the assigned
    URL (e.g. `kubertube-api-production.up.railway.app`).
 6. Update `BETTER_AUTH_URL` to `https://<that-domain>`.
@@ -69,6 +81,12 @@ stable.)
    - Root directory: `/`
 3. **Settings** → **Variables**:
    - `NEXT_PUBLIC_API_URL` → `https://<api-domain>` from step 2.5.
+   - **Optional:** `NEXT_PUBLIC_GOOGLE_CSE_CX` → the CX of a Google
+     Programmable Search Engine you set up at
+     [programmablesearchengine.google.com](https://programmablesearchengine.google.com).
+     Powers the `/web-search` page. The CX is intentionally public —
+     Google embeds it in client HTML — but kept as an env var so the
+     value isn't hardcoded across environments.
 4. **Settings** → **Networking** → **Generate Domain**. Note the URL.
 5. Deploy.
 6. Go back to the **api** service variables and set `WEB_URL` to the web

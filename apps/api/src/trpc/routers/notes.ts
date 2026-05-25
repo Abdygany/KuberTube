@@ -1,49 +1,10 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { notes, resources, workspaces, type Database } from "@kubertube/db";
+import { notes } from "@kubertube/db";
 import { sanitizeNoteHtml } from "../../lib/markdown";
+import { assertOwnsNote, assertOwnsResource } from "../authz";
 import { protectedProcedure, router } from "../trpc";
-
-async function assertOwnsResource(
-  db: Database,
-  userId: string,
-  resourceId: string,
-) {
-  const [row] = await db
-    .select({ id: resources.id })
-    .from(resources)
-    .innerJoin(workspaces, eq(workspaces.id, resources.workspaceId))
-    .where(
-      and(
-        eq(resources.id, resourceId),
-        eq(workspaces.userId, userId),
-        isNull(resources.deletedAt),
-        isNull(workspaces.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!row) throw new TRPCError({ code: "NOT_FOUND" });
-}
-
-async function assertOwnsNote(db: Database, userId: string, noteId: string) {
-  const [row] = await db
-    .select({ id: notes.id })
-    .from(notes)
-    .innerJoin(resources, eq(resources.id, notes.resourceId))
-    .innerJoin(workspaces, eq(workspaces.id, resources.workspaceId))
-    .where(
-      and(
-        eq(notes.id, noteId),
-        eq(workspaces.userId, userId),
-        isNull(notes.deletedAt),
-        isNull(resources.deletedAt),
-        isNull(workspaces.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!row) throw new TRPCError({ code: "NOT_FOUND" });
-}
 
 export const notesRouter = router({
   listByResource: protectedProcedure

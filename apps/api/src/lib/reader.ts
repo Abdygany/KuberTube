@@ -1,5 +1,3 @@
-import "server-only";
-
 import { Readability } from "@mozilla/readability";
 import DOMPurify from "isomorphic-dompurify";
 import { JSDOM, VirtualConsole } from "jsdom";
@@ -44,6 +42,35 @@ interface CacheEntry {
 const cache = new Map<string, CacheEntry>();
 
 /**
+ * Force `rel="noopener noreferrer"` on every anchor and strip `target`
+ * from non-http(s) links. Defends both against tabnabbing
+ * (`window.opener.location = …`) and against reader-rendered links
+ * that would leak the user's session URL via `Referer`.
+ */
+DOMPurify.addHook("afterSanitizeAttributes", (node) => {
+  if (node.tagName === "A") {
+    const el = node as Element;
+    if (el.hasAttribute("target")) {
+      el.setAttribute("rel", "noopener noreferrer");
+    }
+    el.setAttribute("referrerpolicy", "no-referrer");
+  }
+  if (node.tagName === "IMG") {
+    const el = node as Element;
+    const src = el.getAttribute("src");
+    // Drop non-https images outright — http embedded in an https page
+    // is a mixed-content warning and a deanonymization vector via
+    // attacker-controlled CDN. data:/blob: are blocked separately.
+    if (!src || !/^https:\/\//i.test(src)) {
+      el.parentNode?.removeChild(el);
+      return;
+    }
+    el.setAttribute("referrerpolicy", "no-referrer");
+    el.setAttribute("loading", "lazy");
+  }
+});
+
+/**
  * Fetches `url` through a hardened pipeline and runs Mozilla
  * Readability over the body. Caches the parsed result in-process
  * (LRU 50 / TTL 5min) — PROJECT.pdf §4 forbids persisting article
@@ -63,7 +90,18 @@ export async function parseArticle(url: string): Promise<ReaderResult> {
   const hostCheck = checkHostSafe(parsed);
   if (hostCheck) return { ok: false, error: hostCheck };
 
-  const cacheKey = parsed.toString();
+  // Strip credentials and fragment from the cache key. Without this,
+  // user A's `https://x.tld/?session=mine` ciphered into the URL ends
+  // up serving the same response to whoever queries the same URL later
+  // (confused-deputy across users). The fetch still uses the original
+  // URL — only the cache key is normalized.
+  const cacheKey = (() => {
+    const k = new URL(parsed.toString());
+    k.username = "";
+    k.password = "";
+    k.hash = "";
+    return k.toString();
+  })();
   const now = Date.now();
   const cached = cache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
@@ -157,6 +195,9 @@ export async function parseArticle(url: string): Promise<ReaderResult> {
       "target",
       "rel",
     ],
+    // Only http(s) for href and src. The afterSanitizeAttributes hook
+    // above tightens this further for IMG (https-only, no http allowed).
+    ALLOWED_URI_REGEXP: /^https?:\/\//i,
     FORBID_TAGS: [
       "script",
       "iframe",

@@ -12,15 +12,20 @@ import {
 import {
   buildCacheKey,
   interleaveByProvider,
-  providersForBalance,
   runSearch,
+} from "@kubertube/core/search";
+import {
+  providersForBalance,
   workspaceFiltersSchema,
-  type ProviderError,
-  type ResourceCandidate,
-  type SearchProvider,
   type WorkspaceFilters,
-} from "@kubertube/core";
-import { decryptUserKey } from "../keys-helper";
+} from "@kubertube/core/filters";
+import type {
+  ProviderError,
+  ResourceCandidate,
+  SearchProvider,
+} from "@kubertube/core/search-types";
+import { resolveUserKeys } from "../keys-helper";
+import { userTag } from "../../lib/log-redact";
 import { protectedProcedure, router } from "../trpc";
 
 const FRESH_TTL_MS = 24 * 60 * 60 * 1000;
@@ -142,7 +147,7 @@ export const searchRouter = router({
         });
       }
       const providers = providersForBalance(filters.balance);
-      const cacheKey = buildCacheKey(query, filters);
+      const cacheKey = buildCacheKey(query, filters, ctx.user.id);
       const now = new Date();
 
       const perProvider = new Map<SearchProvider, ResourceCandidate[]>(
@@ -176,25 +181,38 @@ export const searchRouter = router({
       }
 
       if (toFetch.length > 0) {
+        // Bulk resolve — single SELECT + at most one UPDATE for
+        // last_used_at across both providers. Falls back to the
+        // server-wide default key when the user hasn't added their own.
+        const resolved = await resolveUserKeys(
+          ctx.db,
+          ctx.user.id,
+          toFetch,
+          ctx.masterKey,
+          ctx.serverDefaultKeys,
+        );
         const keys: Record<SearchProvider, string | null> = {
-          youtube: null,
-          brave: null,
+          youtube: resolved.keys.youtube?.key ?? null,
+          brave: resolved.keys.brave?.key ?? null,
         };
         for (const provider of toFetch) {
-          try {
-            keys[provider] = await decryptUserKey(
-              ctx.db,
-              ctx.user.id,
+          const r = resolved.keys[provider];
+          if (r?.source === "server") {
+            console.info("[search] using server-default key", {
+              user: userTag(ctx.user.id),
               provider,
-              ctx.masterKey,
-            );
-          } catch (err) {
-            if (err instanceof TRPCError) {
-              errors.push({ provider, reason: err.message, persistent: true });
-            } else {
-              throw err;
-            }
+            });
           }
+        }
+        for (const [provider, err] of resolved.failures) {
+          if (provider !== "youtube" && provider !== "brave") continue;
+          console.warn("[search] key unavailable", {
+            user: userTag(ctx.user.id),
+            provider,
+            code: err.code,
+            message: err.message,
+          });
+          errors.push({ provider, reason: err.message, persistent: true });
         }
         const liveProviders = toFetch.filter((p) => keys[p] !== null);
         if (liveProviders.length > 0) {

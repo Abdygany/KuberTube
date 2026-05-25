@@ -3,10 +3,14 @@
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signIn } from "@/lib/auth-client";
+import { formatAuthError } from "@/lib/auth-errors";
 import { sanitizeNextPath } from "@/lib/safe-redirect";
 
 export default function SignInPage() {
@@ -20,58 +24,94 @@ export default function SignInPage() {
     event.preventDefault();
     setError(null);
     setPending(true);
-    const { error: signInError } = await signIn.email({ email, password });
-    setPending(false);
-    if (signInError) {
-      setError(signInError.message ?? "Invalid email or password");
-      return;
+    try {
+      const { error: signInError } = await signIn.email({ email, password });
+      if (signInError) {
+        setError(formatAuthError(signInError, "Sign in failed"));
+        return;
+      }
+      const next = sanitizeNextPath(
+        new URLSearchParams(window.location.search).get("next"),
+      );
+      router.replace(next);
+      router.refresh();
+    } catch (err) {
+      console.error("[sign-in] request failed", err);
+      setError(
+        "Couldn't reach the server. Check your connection and try again.",
+      );
+    } finally {
+      setPending(false);
     }
-    const next = sanitizeNextPath(
-      new URLSearchParams(window.location.search).get("next"),
-    );
-    router.replace(next);
-    router.refresh();
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Welcome back</h1>
-
+    <AuthShell
+      title="Welcome back"
+      subtitle="Войди, чтобы вернуться к своим workspaces."
+      footer={
+        <>
+          New here?{" "}
+          <Link
+            href="/sign-up"
+            className="font-medium text-foreground underline underline-offset-2"
+          >
+            Create an account
+          </Link>
+        </>
+      }
+    >
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
             id="email"
             type="email"
             required
             autoComplete="email"
+            inputMode="email"
+            placeholder="you@example.com"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
+            autoFocus
           />
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="password">Password</Label>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             required
             autoComplete="current-password"
+            placeholder="••••••••"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
         </div>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <Button type="submit" disabled={pending}>
-          {pending ? "Signing in..." : "Sign in"}
+
+        {error ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/50 dark:text-red-200"
+          >
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        ) : null}
+
+        <Button type="submit" disabled={pending} className="mt-1">
+          {pending ? (
+            <>
+              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              Signing in...
+            </>
+          ) : (
+            <>
+              Sign in
+              <ArrowRight className="ml-1.5 h-4 w-4" />
+            </>
+          )}
         </Button>
       </form>
-
-      <p className="text-sm text-muted">
-        New here?{" "}
-        <Link href="/sign-up" className="text-foreground underline">
-          Create an account
-        </Link>
-      </p>
-    </main>
+    </AuthShell>
   );
 }

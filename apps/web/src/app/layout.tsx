@@ -25,6 +25,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeBootstrap />
       </head>
       <body>
+        {/* Skip-link — invisible until focused. Keyboard users land on
+            it first, can jump straight past navigation. Targets pages
+            that mark their content with id="main"; falls back to
+            scrolling to top otherwise. */}
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:inline-flex focus:h-9 focus:items-center focus:rounded-md focus:bg-foreground focus:px-3 focus:text-sm focus:font-medium focus:text-background"
+        >
+          Skip to content
+        </a>
         <TRPCProvider>{children}</TRPCProvider>
       </body>
     </html>

@@ -23,9 +23,6 @@
 LICENSE
 CONTRIBUTING.md
 
-# Web app — apps/api Dockerfile doesn't ship the frontend
-apps/web
-
 # Local test/state
 postgres-data
 *.log

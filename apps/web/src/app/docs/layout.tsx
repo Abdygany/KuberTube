@@ -6,6 +6,7 @@ const NAV = [
   { href: "/docs/api-keys", label: "Getting API keys" },
   { href: "/docs/self-host", label: "Self-host" },
   { href: "/docs/faq", label: "FAQ" },
+  { href: "/web-search", label: "Web search ↗" },
 ];
 
 export default function DocsLayout({ children }: { children: ReactNode }) {

@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Web (Next.js)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@kubertube/web", "dev"],
+      "port": 3000,
+      "autoPort": false
+    },
+    {
+      "name": "API (Hono/tRPC)",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@kubertube/api", "dev"],
+      "port": 3001
+    }
+  ]
+}

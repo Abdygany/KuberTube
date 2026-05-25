@@ -56,11 +56,16 @@ export interface SearchOutput {
 export function buildCacheKey(
   query: string,
   filters: WorkspaceFilters,
+  userId: string,
 ): string {
+  // userId is included so user A who has no Brave quota can't read user
+  // B's cached results for the same (query, filters). Hashed alongside
+  // the rest so cache rows stay opaque even on a DB dump.
   return createHash("sha256")
     .update(
       JSON.stringify({
         v: SEARCH_CACHE_SCHEMA_VERSION,
+        userId,
         query: query.trim().toLowerCase(),
         duration: filters.duration,
         balance: filters.balance,

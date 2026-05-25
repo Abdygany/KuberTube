@@ -11,6 +11,13 @@ import { TRPC_URL } from "./shared";
  * Per-request memoized tRPC client. React's `cache()` dedupes across
  * server components in the same request, so multiple layouts/pages
  * share one client (and thus one `httpBatchLink` batch window).
+ *
+ * TODO (perf): when api and web ship in the same process, switch to
+ * `appRouter.createCaller(createContext(...))` to remove the HTTP hop
+ * and superjson roundtrip. Today they're deployed as separate Railway
+ * services and the web container intentionally does not have
+ * DATABASE_URL / ENCRYPTION_KEY in its runtime env (it can't open
+ * the DB directly). Merging them is a deploy-architecture decision.
  */
 export const createServerTrpc = cache(async () => {
   const cookieStore = await cookies();

@@ -1,5 +1,10 @@
 # Production Dockerfile for apps/web (Next.js 15). Build from repo root:
 #   docker build -f apps/web/Dockerfile -t kubertube-web .
+#
+# Build-time env: only NEXT_PUBLIC_API_URL is required (baked into the
+# client bundle as a public value). Server-only secrets (BETTER_AUTH_SECRET,
+# ENCRYPTION_KEY, DATABASE_URL) are NEVER baked into the image — they live
+# only in the api service's runtime env. The web container does not need them.
 
 FROM node:22-alpine AS base
 ENV PNPM_HOME=/pnpm
@@ -24,34 +29,22 @@ COPY apps/web ./apps/web
 COPY apps/api ./apps/api
 COPY packages ./packages
 ENV NEXT_TELEMETRY_DISABLED=1
-# Build env — values are placeholders; real env is injected at runtime.
-ENV DATABASE_URL=postgres://placeholder
-ENV BETTER_AUTH_SECRET=placeholder-build-time
-ENV BETTER_AUTH_URL=http://localhost:3001
-ENV WEB_URL=http://localhost:3000
-ENV NEXT_PUBLIC_API_URL=http://localhost:3001
-ENV ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000
+# Only public env baked in. Real api URL injected via build-arg.
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 RUN pnpm --filter @kubertube/web build
 
 # ---- runtime stage -------------------------------------------------------
-FROM node:22-alpine AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV NEXT_TELEMETRY_DISABLED=1
-WORKDIR /app
+WORKDIR /repo
 
-RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+RUN addgroup -S app && adduser -S app -G app
+COPY --from=build --chown=app:app /repo ./
 
-COPY --from=build /repo/apps/web/.next ./apps/web/.next
-COPY --from=build /repo/apps/web/public ./apps/web/public
-COPY --from=build /repo/apps/web/package.json ./apps/web/
-COPY --from=build /repo/apps/web/next.config.mjs ./apps/web/
-COPY --from=build /repo/packages ./packages
-COPY --from=build /repo/node_modules ./node_modules
-COPY --from=build /repo/package.json ./
-COPY --from=build /repo/pnpm-workspace.yaml ./
-COPY --from=build /repo/pnpm-lock.yaml ./
-
+USER app
+WORKDIR /repo/apps/web
 EXPOSE 3000
-WORKDIR /app/apps/web
 CMD ["pnpm", "start"]

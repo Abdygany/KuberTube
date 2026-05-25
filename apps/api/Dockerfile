@@ -36,20 +36,20 @@ COPY packages ./packages
 RUN pnpm --filter @kubertube/api build
 
 # ---- runtime stage -------------------------------------------------------
-FROM node:22-alpine AS runtime
+FROM base AS runtime
 ENV NODE_ENV=production
 ENV PORT=3001
-WORKDIR /app
+WORKDIR /repo
 
-# Production-only node_modules (no typescript / vitest / drizzle-kit /
-# eslint / etc.) and the compiled output. Workspace packages are
-# resolved via the hoisted prod node_modules + their package.json,
-# so we only need package.json + compiled JS, not the original .ts.
-COPY --from=prod-deps /repo/node_modules ./node_modules
-COPY --from=prod-deps /repo/packages ./packages
-COPY --from=build /repo/apps/api/dist ./dist
-COPY --from=build /repo/apps/api/package.json ./
+# Create non-root user before copying anything chown-able.
+RUN addgroup -S app && adduser -S app -G app
 
+# Preserve the pnpm workspace layout so symlinked workspace deps resolve.
+COPY --from=prod-deps --chown=app:app /repo ./
+COPY --from=build --chown=app:app /repo/apps/api/src ./apps/api/src
+COPY --from=build --chown=app:app /repo/packages ./packages
+
+USER app
+WORKDIR /repo/apps/api
 EXPOSE 3001
-USER node
-CMD ["node", "dist/index.js"]
+CMD ["pnpm", "exec", "tsx", "src/index.ts"]

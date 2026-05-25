@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { httpsUrlSchema } from "@kubertube/core/url";
 import { parseArticle } from "../../lib/reader";
 import { protectedProcedure, router } from "../trpc";
+import { enforceTrpcLimit, readerLimiter } from "../../lib/rate-limit";
 
 const READER_USER_MESSAGES: Record<string, string> = {
   fetch_blocked:
@@ -29,7 +30,8 @@ export const readerRouter = router({
    */
   parse: protectedProcedure
     .input(z.object({ url: httpsUrlSchema }))
-    .query(async ({ input }) => {
+    .query(async ({ ctx, input }) => {
+      enforceTrpcLimit(readerLimiter, ctx.user.id);
       const result = await parseArticle(input.url);
       if (!result.ok) {
         console.warn(

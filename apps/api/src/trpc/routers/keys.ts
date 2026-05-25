@@ -7,15 +7,24 @@ import {
   CURRENT_KEY_VERSION,
   encryptSecret,
   maskLast4,
-  providerSchema,
-  validateKey,
-} from "@kubertube/core";
+} from "@kubertube/core/crypto";
+import { providerSchema, type Provider } from "@kubertube/core/providers";
+import { sanitizeKey } from "@kubertube/core/key-format";
+import { validateKey } from "@kubertube/core/key-validators";
 import { protectedProcedure, router } from "../trpc";
 import { decryptUserKey } from "../keys-helper";
+import { enforceTrpcLimit, keysMutationLimiter } from "../../lib/rate-limit";
 
 export const keysRouter = router({
+  /**
+   * Returns the user's stored keys plus, per provider, whether the
+   * server has a shared fallback key configured. The UI uses the
+   * fallback flag to render "Using KuberTube's default key" instead
+   * of a red "Required — missing" state when the user hasn't added
+   * their own.
+   */
   list: protectedProcedure.query(async ({ ctx }) => {
-    return ctx.db
+    const stored = await ctx.db
       .select({
         id: userApiKeys.id,
         provider: userApiKeys.provider,
@@ -27,6 +36,16 @@ export const keysRouter = router({
       })
       .from(userApiKeys)
       .where(eq(userApiKeys.userId, ctx.user.id));
+
+    const serverDefaults = providerSchema.options.reduce(
+      (acc, provider) => {
+        acc[provider] = ctx.serverDefaultKeys[provider] !== null;
+        return acc;
+      },
+      {} as Record<Provider, boolean>,
+    );
+
+    return { stored, serverDefaults };
   }),
 
   set: protectedProcedure
@@ -37,7 +56,9 @@ export const keysRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const validation = await validateKey(input.provider, input.key);
+      enforceTrpcLimit(keysMutationLimiter, ctx.user.id);
+      const cleaned = sanitizeKey(input.key);
+      const validation = await validateKey(input.provider, cleaned);
       if (!validation.valid) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -49,11 +70,11 @@ export const keysRouter = router({
         userId: ctx.user.id,
         provider: input.provider,
         encryptedKey: encryptSecret(
-          input.key,
+          cleaned,
           ctx.masterKey,
           apiKeyAad(ctx.user.id, input.provider),
         ),
-        keyLast4: maskLast4(input.key),
+        keyLast4: maskLast4(cleaned),
         keyVersion: CURRENT_KEY_VERSION,
         isValid: true,
         lastValidatedAt: now,

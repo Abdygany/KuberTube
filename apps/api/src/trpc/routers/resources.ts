@@ -1,9 +1,10 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { resources, workspaces, type Database } from "@kubertube/db";
-import { canonicalUrl } from "@kubertube/core";
+import { resources, workspaces } from "@kubertube/db";
+import { canonicalUrl } from "@kubertube/core/search";
 import { httpsUrlSchema } from "@kubertube/core/url";
+import { assertOwnsWorkspace } from "../authz";
 import { protectedProcedure, router } from "../trpc";
 
 const candidateSchema = z.object({
@@ -39,25 +40,6 @@ const RESOURCE_SELECT = {
 
 function toResourceSource(provider: "youtube" | "brave"): "youtube" | "web" {
   return provider === "youtube" ? "youtube" : "web";
-}
-
-async function assertOwnsWorkspace(
-  db: Database,
-  userId: string,
-  workspaceId: string,
-) {
-  const [workspace] = await db
-    .select({ id: workspaces.id })
-    .from(workspaces)
-    .where(
-      and(
-        eq(workspaces.id, workspaceId),
-        eq(workspaces.userId, userId),
-        isNull(workspaces.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!workspace) throw new TRPCError({ code: "NOT_FOUND" });
 }
 
 export const resourcesRouter = router({

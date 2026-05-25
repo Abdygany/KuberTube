@@ -145,10 +145,15 @@ export function WorkspaceClient({ initial }: { initial: InitialWorkspace }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{initial.title}</h1>
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">
+    <div className="mx-auto max-w-6xl px-4 py-8 md:px-8 md:py-10">
+      <header className="space-y-3">
+        <p className="text-xs font-medium uppercase tracking-widest text-muted">
+          Workspace
+        </p>
+        <h1 className="text-balance text-2xl font-semibold leading-tight md:text-3xl">
+          {initial.title}
+        </h1>
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted md:max-w-3xl md:text-base">
           {initial.goal}
         </p>
         <div className="flex flex-wrap gap-2 text-xs text-muted">
@@ -298,18 +303,22 @@ function Section({
 }) {
   return (
     <section className="mt-10">
-      <header className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-muted">
+      <header className="mb-4 flex items-baseline justify-between">
+        <h2 className="flex items-baseline gap-2 text-sm font-medium uppercase tracking-widest text-muted">
           {title}
+          <span className="rounded-full border border-border bg-card px-1.5 py-0.5 text-[10px] font-normal normal-case tracking-normal text-muted">
+            {count}
+          </span>
         </h2>
-        <span className="text-xs text-muted">{count}</span>
       </header>
       {count === 0 ? (
-        <div className="rounded-md border border-dashed border-border bg-card p-8 text-center text-xs text-muted">
+        <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-xs text-muted">
           {empty}
         </div>
       ) : (
-        <div className="space-y-2">{children}</div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {children}
+        </div>
       )}
     </section>
   );
