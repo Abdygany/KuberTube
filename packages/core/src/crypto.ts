@@ -1,5 +1,10 @@
-import "server-only";
-
+// SERVER ONLY — uses node:crypto + holds the AES master key in-process.
+// Never import from a Next.js Client Component. Protection used to be
+// `import "server-only"` but that package throws unconditionally on
+// plain Node servers (api) without the react-server export condition,
+// which made the api crash at boot. Subpath import (`@kubertube/core/crypto`)
+// keeps this file out of the web bundle in practice because the web
+// barrel (src/index.ts) deliberately does not re-export it.
 import {
   createCipheriv,
   createDecipheriv,

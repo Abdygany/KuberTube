@@ -39,3 +39,7 @@ coverage/
 
 # Local Postgres data (docker compose volume)
 postgres-data/
+
+# Claude Code runtime state — keep launch.json shared, ignore the rest.
+.claude/scheduled_tasks.lock
+.claude/worktrees/

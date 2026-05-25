@@ -1,5 +1,6 @@
-import "server-only";
-
+// SERVER ONLY — performs outbound HTTP to provider APIs with the user's
+// keys. Never import from a Client Component. See crypto.ts for why
+// `import "server-only"` was removed.
 import { providerSchema, type Provider } from "./providers";
 import { checkKeyFormat, sanitizeKey } from "./key-format";
 

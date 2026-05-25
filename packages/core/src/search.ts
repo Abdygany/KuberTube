@@ -1,5 +1,6 @@
-import "server-only";
-
+// SERVER ONLY — hits provider APIs with the user's keys. Never import
+// from a Client Component. See crypto.ts for why `import "server-only"`
+// was removed.
 import { createHash } from "node:crypto";
 import {
   durationToYouTubeParam,
