@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# Fast belt-and-suspenders: lint-staged on pre-commit catches formatting,
+# but only per-file. Pre-push runs the full typecheck before remote sees
+# any commit. Costs ~10s; saves a CI round-trip.
+pnpm typecheck

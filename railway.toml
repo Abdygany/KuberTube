@@ -31,7 +31,7 @@ dockerfilePath = "apps/api/Dockerfile"
 [services.api.deploy]
 # Run pending migrations on every deploy before starting the server.
 preDeployCommand = "node -e \"require('child_process').execSync('pnpm --filter @kubertube/db db:migrate', { stdio: 'inherit', cwd: '/repo' })\""
-startCommand = "node dist/index.js"
+startCommand = "pnpm exec tsx /repo/apps/api/src/index.ts"
 healthcheckPath = "/health/ready"
 healthcheckTimeout = 30
 restartPolicyType = "ON_FAILURE"
@@ -44,6 +44,16 @@ restartPolicyMaxRetries = 3
 #   WEB_URL                   (https://<web-domain> — for CORS)
 #   ENCRYPTION_KEY            (openssl rand -hex 32 — KEEP SAFE, can't recover keys)
 #   PORT                      (Railway sets this; api respects it)
+#
+# Optional server-default provider keys — when set, signed-in users
+# who haven't added their own BYO key in Settings fall back to these.
+# Quota is shared across every user, so the YouTube free tier (~95
+# searches/day total) gets tight fast. Set per provider:
+#   YOUTUBE_API_KEY           (AIza... from console.cloud.google.com)
+#   BRAVE_API_KEY             (BSA...  from api.search.brave.com)
+#   ANTHROPIC_API_KEY         (sk-ant- from console.anthropic.com)
+#   GEMINI_API_KEY            (AIza... from aistudio.google.com)
+#   GEMINI_MODEL              (optional override, default gemini-2.5-flash)
 
 # ---- web service ---------------------------------------------------------
 [services.web]
@@ -61,6 +71,11 @@ restartPolicyMaxRetries = 3
 # Required env:
 #   NEXT_PUBLIC_API_URL       (https://<api-domain>)
 #   PORT                      (Railway sets this)
+#
+# Optional public client config (NEXT_PUBLIC_* values are baked into
+# the browser bundle, so don't put secrets here):
+#   NEXT_PUBLIC_GOOGLE_CSE_CX (Programmable Search Engine ID for the
+#                              /web-search page. Public by design.)
 
 # ---- cleanup cron --------------------------------------------------------
 [services.cleanup]

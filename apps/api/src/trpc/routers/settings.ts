@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { userSettings } from "@kubertube/db";
 import { userDefaultsSchema } from "@kubertube/core";
@@ -45,7 +46,13 @@ export const settingsRouter = router({
       .from(userSettings)
       .where(eq(userSettings.userId, ctx.user.id))
       .limit(1);
-    return row!;
+    if (!row) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Settings row vanished mid-bootstrap.",
+      });
+    }
+    return row;
   }),
 
   updateDefaults: protectedProcedure

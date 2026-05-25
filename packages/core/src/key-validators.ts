@@ -1,8 +1,9 @@
 import "server-only";
 
 import { providerSchema, type Provider } from "./providers";
+import { checkKeyFormat, sanitizeKey } from "./key-format";
 
-export { providerSchema, type Provider };
+export { providerSchema, type Provider, checkKeyFormat, sanitizeKey };
 
 export interface ValidationResult {
   valid: boolean;
@@ -18,12 +19,9 @@ const TIMEOUT_MS = 5000;
 export async function validateYouTubeKey(
   key: string,
 ): Promise<ValidationResult> {
-  if (!/^[A-Za-z0-9_-]{20,60}$/.test(key)) {
-    return {
-      valid: false,
-      reason: "Key format does not look like a Google API key",
-    };
-  }
+  const formatError = checkKeyFormat("youtube", key);
+  if (formatError) return { valid: false, reason: formatError };
+
   const url = new URL("https://www.googleapis.com/youtube/v3/videos");
   url.searchParams.set("part", "id");
   url.searchParams.set("id", "dQw4w9WgXcQ");
@@ -33,12 +31,9 @@ export async function validateYouTubeKey(
 
 /** Brave free tier allows 2k requests/month; this consumes 1. */
 export async function validateBraveKey(key: string): Promise<ValidationResult> {
-  if (!/^[A-Za-z0-9_-]{20,80}$/.test(key)) {
-    return {
-      valid: false,
-      reason: "Key format does not look like a Brave subscription token",
-    };
-  }
+  const formatError = checkKeyFormat("brave", key);
+  if (formatError) return { valid: false, reason: formatError };
+
   const url = new URL("https://api.search.brave.com/res/v1/web/search");
   url.searchParams.set("q", "test");
   url.searchParams.set("count", "1");
@@ -55,9 +50,9 @@ export async function validateBraveKey(key: string): Promise<ValidationResult> {
 export async function validateAnthropicKey(
   key: string,
 ): Promise<ValidationResult> {
-  if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(key)) {
-    return { valid: false, reason: "Anthropic keys start with sk-ant-" };
-  }
+  const formatError = checkKeyFormat("anthropic", key);
+  if (formatError) return { valid: false, reason: formatError };
+
   return pingJson(new URL("https://api.anthropic.com/v1/models"), {
     method: "GET",
     headers: {
@@ -65,6 +60,24 @@ export async function validateAnthropicKey(
       "anthropic-version": "2023-06-01",
     },
   });
+}
+
+/**
+ * `/v1beta/models?key=...` is free and returns 200 with a valid key.
+ * Google rejects with 400 (not 401) when the key is wrong, which
+ * pingJson already maps to "bad key".
+ */
+export async function validateGeminiKey(
+  key: string,
+): Promise<ValidationResult> {
+  const formatError = checkKeyFormat("gemini", key);
+  if (formatError) return { valid: false, reason: formatError };
+
+  const url = new URL(
+    "https://generativelanguage.googleapis.com/v1beta/models",
+  );
+  url.searchParams.set("key", key);
+  return pingJson(url, { method: "GET" });
 }
 
 export async function validateKey(
@@ -78,6 +91,8 @@ export async function validateKey(
       return validateBraveKey(key);
     case "anthropic":
       return validateAnthropicKey(key);
+    case "gemini":
+      return validateGeminiKey(key);
   }
 }
 

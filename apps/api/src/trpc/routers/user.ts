@@ -40,7 +40,13 @@ export const userRouter = router({
           .from(userSettings)
           .where(eq(userSettings.userId, ctx.user.id))
           .limit(1);
-        settings = row!;
+        if (!row) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Settings row vanished mid-bootstrap.",
+          });
+        }
+        settings = row;
       }
     }
     return {

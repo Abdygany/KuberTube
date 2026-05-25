@@ -33,6 +33,29 @@
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
   }
+
+  /* Keyboard focus ring — visible for keyboard users, hidden for
+     mouse/touch via :focus-visible. Inputs already use a more specific
+     ring; this is the project-wide fallback so links, buttons, and
+     other focusable elements never appear focus-less. */
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-background rounded-sm;
+  }
+
+  /* Smooth-scroll anchor jumps from the settings nav etc. */
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 @layer components {

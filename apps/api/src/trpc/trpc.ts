@@ -6,16 +6,24 @@ import type { Context } from "./context";
 const t = initTRPC.context<Context>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    const zodError = error.cause instanceof ZodError ? error.cause : null;
     return {
       ...shape,
+      message: zodError ? summarizeZodError(zodError) : shape.message,
       data: {
         ...shape.data,
-        zodError:
-          error.cause instanceof ZodError ? error.cause.flatten() : null,
+        zodError: zodError ? zodError.flatten() : null,
       },
     };
   },
 });
+
+function summarizeZodError(err: ZodError): string {
+  const first = err.issues[0];
+  if (!first) return "Invalid input";
+  const path = first.path.length ? first.path.join(".") : "input";
+  return `${path}: ${first.message}`;
+}
 
 export const router = t.router;
 export const publicProcedure = t.procedure;
