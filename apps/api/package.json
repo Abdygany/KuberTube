@@ -24,7 +24,7 @@
     "@mozilla/readability": "^0.5.0",
     "@trpc/server": "^11.0.0-rc.553",
     "better-auth": "^1.6.11",
-    "drizzle-orm": "^0.35.3",
+    "drizzle-orm": "^0.45.2",
     "hono": "^4.6.3",
     "isomorphic-dompurify": "^2.16.0",
     "jsdom": "^25.0.1",
