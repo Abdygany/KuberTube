@@ -6,7 +6,7 @@
 # ENCRYPTION_KEY, DATABASE_URL) are NEVER baked into the image — they live
 # only in the api service's runtime env. The web container does not need them.
 
-FROM node:22-alpine AS base
+FROM node:26-alpine AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
