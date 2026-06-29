@@ -48,7 +48,7 @@ jobs:
 
       # Restore turbo cache so unchanged tasks become no-ops across runs.
       - name: Cache turbo
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .turbo
           key: turbo-${{ matrix.task }}-${{ matrix.node }}-${{ github.sha }}
@@ -138,7 +138,7 @@ jobs:
           cache: pnpm
 
       - name: Cache turbo
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: .turbo
           key: turbo-build-${{ github.sha }}
